@@ -1,0 +1,35 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "vendor-hero",
+      "description": "Professional business meeting",
+      "imageUrl": "https://picsum.photos/seed/vendor1/1200/600",
+      "imageHint": "business meeting"
+    },
+    {
+      "id": "vendor-avatar-1",
+      "description": "Professional corporate avatar",
+      "imageUrl": "https://picsum.photos/seed/v1/100/100",
+      "imageHint": "corporate avatar"
+    },
+    {
+      "id": "vendor-avatar-2",
+      "description": "Professional female avatar",
+      "imageUrl": "https://picsum.photos/seed/v2/100/100",
+      "imageHint": "professional woman"
+    },
+    {
+      "id": "vendor-avatar-3",
+      "description": "Professional male avatar",
+      "imageUrl": "https://picsum.photos/seed/v3/100/100",
+      "imageHint": "professional man"
+    },
+    {
+      "id": "contract-preview",
+      "description": "Legal document illustration",
+      "imageUrl": "https://picsum.photos/seed/doc1/400/300",
+      "imageHint": "contract document"
+    }
+  ]
+}
