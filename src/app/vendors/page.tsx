@@ -59,6 +59,16 @@ const INITIAL_VENDORS = [
   { id: "V-1008", name: "Blue Sky Energy", category: "Utilities", location: "Toronto, CA", compliance: "Active", contact: "Sarah Jones" },
   { id: "V-1009", name: "Pacific Marine", category: "Logistics", location: "Singapore, SG", compliance: "Pending", contact: "Chen Wei" },
   { id: "V-1010", name: "Mountain Peak Co", category: "Outdoor", location: "Denver, USA", compliance: "Active", contact: "David Miller" },
+  { id: "V-1011", name: "Quantum Leap AI", category: "Technology", location: "San Francisco, USA", compliance: "Active", contact: "Sarah Chen" },
+  { id: "V-1012", name: "EuroFreight Ltd", category: "Transportation", location: "Paris, FR", compliance: "Active", contact: "Jean Dupont" },
+  { id: "V-1013", name: "Solaris Power", category: "Utilities", location: "Madrid, ES", compliance: "Pending", contact: "Elena Garcia" },
+  { id: "V-1014", name: "CyberGuard Inc", category: "Security", location: "Tel Aviv, IL", compliance: "Active", contact: "Avi Cohen" },
+  { id: "V-1015", name: "Builders Choice", category: "Construction", location: "Melbourne, AU", compliance: "Expired", contact: "Bruce Wayne" },
+  { id: "V-1016", name: "SoftWorks Pro", category: "Software", location: "Seattle, USA", compliance: "Active", contact: "Bill Gates" },
+  { id: "V-1017", name: "Global Grain", category: "Catering", location: "Chicago, USA", compliance: "Active", contact: "Michael Jordan" },
+  { id: "V-1018", name: "Oceanic Shipping", category: "Logistics", location: "Hamburg, DE", compliance: "Pending", contact: "Klaus Schmidt" },
+  { id: "V-1019", name: "Vista Media", category: "Technology", location: "Mumbai, IN", compliance: "Active", contact: "Raj Patel" },
+  { id: "V-1020", name: "Summit Supplies", category: "Office Supplies", location: "Vancouver, CA", compliance: "Active", contact: "Justin Trudeau" },
 ];
 
 const ITEMS_PER_PAGE = 5;
@@ -96,6 +106,7 @@ export default function VendorsPage() {
 
     setVendors([newVendor, ...vendors]);
     setIsRegisterOpen(false);
+    setCurrentPage(1); // Reset to first page to see the new vendor
     toast({
       title: "Vendor Registered",
       description: `${newVendor.name} has been added to the database.`,
@@ -149,6 +160,9 @@ export default function VendorsPage() {
                           <SelectItem value="Security">Security</SelectItem>
                           <SelectItem value="Construction">Construction</SelectItem>
                           <SelectItem value="Software">Software</SelectItem>
+                          <SelectItem value="Utilities">Utilities</SelectItem>
+                          <SelectItem value="Logistics">Logistics</SelectItem>
+                          <SelectItem value="Catering">Catering</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
