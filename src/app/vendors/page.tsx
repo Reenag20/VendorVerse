@@ -50,7 +50,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 
 const INITIAL_VENDORS = [
   { id: "V-1001", name: "Apex Solutions", category: "Technology", location: "New York, USA", compliance: "Active", contact: "John Smith" },
@@ -81,6 +81,7 @@ const COMPLIANCE_STATUSES = ["Active", "Pending", "Expired", "Blacklisted"];
 
 function VendorsContent() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const [vendors, setVendors] = useState(INITIAL_VENDORS);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -91,11 +92,19 @@ function VendorsContent() {
 
   useEffect(() => {
     const complianceParam = searchParams.get("compliance");
+    const actionParam = searchParams.get("action");
+
     if (complianceParam && COMPLIANCE_STATUSES.includes(complianceParam)) {
       setComplianceFilter(complianceParam);
       setCurrentPage(1);
     }
-  }, [searchParams]);
+
+    if (actionParam === "register") {
+      setIsRegisterOpen(true);
+      // Clean up the URL after opening
+      router.replace("/vendors");
+    }
+  }, [searchParams, router]);
 
   const filteredVendors = useMemo(() => {
     return vendors.filter(v => {

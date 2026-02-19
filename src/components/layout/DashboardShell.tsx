@@ -36,7 +36,6 @@ import {
 } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Toaster } from "@/components/ui/toaster";
 import {
   DropdownMenu,
@@ -208,9 +207,11 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              <Button className="ml-2 gap-2 h-9 bg-primary hover:bg-primary/90">
-                <Plus className="h-4 w-4" />
-                <span className="hidden sm:inline">Add Vendor</span>
+              <Button asChild className="ml-2 gap-2 h-9 bg-primary hover:bg-primary/90">
+                <Link href="/vendors?action=register">
+                  <Plus className="h-4 w-4" />
+                  <span className="hidden sm:inline">Add Vendor</span>
+                </Link>
               </Button>
             </div>
           </header>
