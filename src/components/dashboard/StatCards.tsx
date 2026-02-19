@@ -25,7 +25,7 @@ const stats = [
     icon: CheckCircle,
     color: "text-green-500",
     bg: "bg-green-500/10",
-    href: "/vendors"
+    href: "/vendors?compliance=Active"
   },
   {
     label: "Pending Approvals",
@@ -35,7 +35,7 @@ const stats = [
     icon: Clock,
     color: "text-amber-500",
     bg: "bg-amber-500/10",
-    href: "/vendors"
+    href: "/vendors?compliance=Pending"
   },
   {
     label: "Expiring Soon",
@@ -54,7 +54,7 @@ export function StatCards() {
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
       {stats.map((stat, i) => (
         <Link key={i} href={stat.href} className="block">
-          <Card className="border-none shadow-sm overflow-hidden group hover:shadow-md transition-all duration-300 hover:-translate-y-1">
+          <Card className="border-none shadow-sm overflow-hidden group hover:shadow-md transition-all duration-300 hover:-translate-y-1 cursor-pointer">
             <CardContent className="p-6">
               <div className="flex items-center justify-between">
                 <div className={cn("p-2 rounded-xl transition-colors duration-300", stat.bg)}>

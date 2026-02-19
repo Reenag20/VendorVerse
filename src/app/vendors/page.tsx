@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, Suspense } from "react";
 import { cn } from "@/lib/utils";
 import DashboardShell from "@/components/layout/DashboardShell";
 import { 
@@ -18,7 +18,6 @@ import {
   DropdownMenuLabel, 
   DropdownMenuSeparator, 
   DropdownMenuTrigger,
-  DropdownMenuCheckboxItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem
 } from "@/components/ui/dropdown-menu";
@@ -51,6 +50,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "@/hooks/use-toast";
+import { useSearchParams } from "next/navigation";
 
 const INITIAL_VENDORS = [
   { id: "V-1001", name: "Apex Solutions", category: "Technology", location: "New York, USA", compliance: "Active", contact: "John Smith" },
@@ -76,21 +76,27 @@ const INITIAL_VENDORS = [
 ];
 
 const ITEMS_PER_PAGE = 5;
-
 const CATEGORIES = ["Technology", "Transportation", "Office Supplies", "Security", "Construction", "Software", "Utilities", "Logistics", "Catering"];
 const COMPLIANCE_STATUSES = ["Active", "Pending", "Expired", "Blacklisted"];
 
-export default function VendorsPage() {
+function VendorsContent() {
+  const searchParams = useSearchParams();
   const [vendors, setVendors] = useState(INITIAL_VENDORS);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
   
-  // Filters
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
   const [complianceFilter, setComplianceFilter] = useState<string>("All");
 
-  // Filter vendors based on search and selected filters
+  useEffect(() => {
+    const complianceParam = searchParams.get("compliance");
+    if (complianceParam && COMPLIANCE_STATUSES.includes(complianceParam)) {
+      setComplianceFilter(complianceParam);
+      setCurrentPage(1);
+    }
+  }, [searchParams]);
+
   const filteredVendors = useMemo(() => {
     return vendors.filter(v => {
       const matchesSearch = v.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -104,7 +110,6 @@ export default function VendorsPage() {
     });
   }, [vendors, searchQuery, categoryFilter, complianceFilter]);
 
-  // Pagination logic
   const totalPages = Math.ceil(filteredVendors.length / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
   const paginatedVendors = filteredVendors.slice(startIndex, startIndex + ITEMS_PER_PAGE);
@@ -133,20 +138,8 @@ export default function VendorsPage() {
 
   const handleExportCSV = () => {
     const headers = ["ID", "Name", "Category", "Location", "Compliance", "Contact"];
-    const rows = filteredVendors.map(v => [
-      v.id,
-      v.name,
-      v.category,
-      v.location,
-      v.compliance,
-      v.contact
-    ]);
-    
-    const csvContent = [
-      headers.join(","),
-      ...rows.map(row => row.join(","))
-    ].join("\n");
-    
+    const rows = filteredVendors.map(v => [v.id, v.name, v.category, v.location, v.compliance, v.contact]);
+    const csvContent = [headers.join(","), ...rows.map(row => row.join(","))].join("\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const link = document.createElement("a");
     const url = URL.createObjectURL(blob);
@@ -156,11 +149,7 @@ export default function VendorsPage() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    
-    toast({
-      title: "Export Successful",
-      description: `CSV file with ${filteredVendors.length} records has been generated.`,
-    });
+    toast({ title: "Export Successful", description: `CSV file generated for ${filteredVendors.length} records.` });
   };
 
   const clearFilters = () => {
@@ -181,11 +170,7 @@ export default function VendorsPage() {
             <p className="text-muted-foreground mt-1">Manage and track your global vendor network.</p>
           </div>
           <div className="flex items-center gap-2">
-            <Button 
-              variant="outline" 
-              className="gap-2 border-border/50"
-              onClick={handleExportCSV}
-            >
+            <Button variant="outline" className="gap-2 border-border/50" onClick={handleExportCSV}>
               <Download className="h-4 w-4" />
               <span>Export CSV</span>
             </Button>
@@ -201,9 +186,7 @@ export default function VendorsPage() {
                 <form onSubmit={handleRegisterVendor}>
                   <DialogHeader>
                     <DialogTitle>Register New Vendor</DialogTitle>
-                    <DialogDescription>
-                      Enter the details of the new vendor to add them to the system.
-                    </DialogDescription>
+                    <DialogDescription>Enter vendor details to add to the system.</DialogDescription>
                   </DialogHeader>
                   <div className="grid gap-4 py-4">
                     <div className="grid grid-cols-4 items-center gap-4">
@@ -213,13 +196,9 @@ export default function VendorsPage() {
                     <div className="grid grid-cols-4 items-center gap-4">
                       <Label htmlFor="category" className="text-right text-xs">Category</Label>
                       <Select name="category" required>
-                        <SelectTrigger className="col-span-3 h-9">
-                          <SelectValue placeholder="Select category" />
-                        </SelectTrigger>
+                        <SelectTrigger className="col-span-3 h-9"><SelectValue placeholder="Select category" /></SelectTrigger>
                         <SelectContent>
-                          {CATEGORIES.map(cat => (
-                            <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-                          ))}
+                          {CATEGORIES.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
                         </SelectContent>
                       </Select>
                     </div>
@@ -232,9 +211,7 @@ export default function VendorsPage() {
                       <Input id="contact" name="contact" placeholder="Main contact name" className="col-span-3 h-9" required />
                     </div>
                   </div>
-                  <DialogFooter>
-                    <Button type="submit" className="w-full">Register Vendor</Button>
-                  </DialogFooter>
+                  <DialogFooter><Button type="submit" className="w-full">Register Vendor</Button></DialogFooter>
                 </form>
               </DialogContent>
             </Dialog>
@@ -249,10 +226,7 @@ export default function VendorsPage() {
                 placeholder="Search vendors..." 
                 className="pl-10 h-10 border-border/50 bg-background" 
                 value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setCurrentPage(1);
-                }}
+                onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
               />
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -268,32 +242,25 @@ export default function VendorsPage() {
                   <DropdownMenuLabel>Filter by Category</DropdownMenuLabel>
                   <DropdownMenuRadioGroup value={categoryFilter} onValueChange={(val) => { setCategoryFilter(val); setCurrentPage(1); }}>
                     <DropdownMenuRadioItem value="All">All Categories</DropdownMenuRadioItem>
-                    {CATEGORIES.map(cat => (
-                      <DropdownMenuRadioItem key={cat} value={cat}>{cat}</DropdownMenuRadioItem>
-                    ))}
+                    {CATEGORIES.map(cat => <DropdownMenuRadioItem key={cat} value={cat}>{cat}</DropdownMenuRadioItem>)}
                   </DropdownMenuRadioGroup>
                   <DropdownMenuSeparator />
                   <DropdownMenuLabel>Filter by Compliance</DropdownMenuLabel>
                   <DropdownMenuRadioGroup value={complianceFilter} onValueChange={(val) => { setComplianceFilter(val); setCurrentPage(1); }}>
                     <DropdownMenuRadioItem value="All">All Statuses</DropdownMenuRadioItem>
-                    {COMPLIANCE_STATUSES.map(status => (
-                      <DropdownMenuRadioItem key={status} value={status}>{status}</DropdownMenuRadioItem>
-                    ))}
+                    {COMPLIANCE_STATUSES.map(status => <DropdownMenuRadioItem key={status} value={status}>{status}</DropdownMenuRadioItem>)}
                   </DropdownMenuRadioGroup>
                   {hasActiveFilters && (
                     <>
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onClick={clearFilters} className="text-destructive gap-2">
-                        <X className="h-4 w-4" /> Clear All Filters
-                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={clearFilters} className="text-destructive gap-2"><X className="h-4 w-4" /> Clear All Filters</DropdownMenuItem>
                     </>
                   )}
                 </DropdownMenuContent>
               </DropdownMenu>
-              
               <div className="h-8 w-px bg-border/50 mx-1 hidden sm:block"></div>
               <p className="text-xs text-muted-foreground whitespace-nowrap">
-                Showing {filteredVendors.length > 0 ? startIndex + 1 : 0} to {Math.min(startIndex + ITEMS_PER_PAGE, filteredVendors.length)} of {filteredVendors.length} vendors
+                Showing {filteredVendors.length > 0 ? startIndex + 1 : 0} to {Math.min(startIndex + ITEMS_PER_PAGE, filteredVendors.length)} of {filteredVendors.length}
               </p>
             </div>
           </div>
@@ -327,100 +294,59 @@ export default function VendorsPage() {
                         </div>
                       </div>
                     </TableCell>
+                    <TableCell><Badge variant="outline" className="font-normal bg-secondary/30">{vendor.category}</Badge></TableCell>
+                    <TableCell><div className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3" />{vendor.location}</div></TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="font-normal bg-secondary/30">{vendor.category}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                        <MapPin className="h-3 w-3" />
-                        {vendor.location}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge 
-                        className={cn(
-                          "font-normal",
-                          vendor.compliance === "Active" && "bg-green-100 text-green-700 hover:bg-green-200",
-                          vendor.compliance === "Pending" && "bg-amber-100 text-amber-700 hover:bg-amber-200",
-                          vendor.compliance === "Expired" && "bg-red-100 text-red-700 hover:bg-red-200",
-                          vendor.compliance === "Blacklisted" && "bg-slate-800 text-slate-100 hover:bg-slate-900"
-                        )}
-                      >
+                      <Badge className={cn("font-normal", 
+                        vendor.compliance === "Active" && "bg-green-100 text-green-700 hover:bg-green-200",
+                        vendor.compliance === "Pending" && "bg-amber-100 text-amber-700 hover:bg-amber-200",
+                        vendor.compliance === "Expired" && "bg-red-100 text-red-700 hover:bg-red-200",
+                        vendor.compliance === "Blacklisted" && "bg-slate-800 text-slate-100 hover:bg-slate-900")}>
                         {vendor.compliance}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-sm font-medium">{vendor.contact}</TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
+                        <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-8 w-8"><MoreVertical className="h-4 w-4" /></Button></DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48">
                           <DropdownMenuLabel>Vendor Actions</DropdownMenuLabel>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem className="gap-2">
-                            <Eye className="h-4 w-4" /> View Details
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="gap-2">
-                            <Edit className="h-4 w-4" /> Edit Profile
-                          </DropdownMenuItem>
-                          <DropdownMenuItem className="gap-2">
-                            <ShieldCheck className="h-4 w-4" /> Compliance Check
-                          </DropdownMenuItem>
+                          <DropdownMenuItem className="gap-2"><Eye className="h-4 w-4" /> View Details</DropdownMenuItem>
+                          <DropdownMenuItem className="gap-2"><Edit className="h-4 w-4" /> Edit Profile</DropdownMenuItem>
+                          <DropdownMenuItem className="gap-2"><ShieldCheck className="h-4 w-4" /> Compliance Check</DropdownMenuItem>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem className="gap-2 text-destructive">
-                            <Trash2 className="h-4 w-4" /> Archive Vendor
-                          </DropdownMenuItem>
+                          <DropdownMenuItem className="gap-2 text-destructive"><Trash2 className="h-4 w-4" /> Archive Vendor</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 ))
               ) : (
-                <TableRow>
-                  <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                    No vendors found matching your criteria.
-                  </TableCell>
-                </TableRow>
+                <TableRow><TableCell colSpan={7} className="h-24 text-center text-muted-foreground">No vendors found matching your criteria.</TableCell></TableRow>
               )}
             </TableBody>
           </Table>
           
           <div className="p-4 border-t border-border/40 flex items-center justify-between">
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage(prev => prev - 1)}
-            >
-              Previous
-            </Button>
+            <Button variant="ghost" size="sm" disabled={currentPage === 1} onClick={() => setCurrentPage(prev => prev - 1)}>Previous</Button>
             <div className="flex items-center gap-1">
               {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                <Button 
-                  key={p} 
-                  variant={p === currentPage ? "default" : "ghost"} 
-                  size="sm" 
-                  className="h-8 w-8 p-0"
-                  onClick={() => setCurrentPage(p)}
-                >
-                  {p}
-                </Button>
+                <Button key={p} variant={p === currentPage ? "default" : "ghost"} size="sm" className="h-8 w-8 p-0" onClick={() => setCurrentPage(p)}>{p}</Button>
               ))}
             </div>
-            <Button 
-              variant="ghost" 
-              size="sm"
-              disabled={currentPage === totalPages || totalPages === 0}
-              onClick={() => setCurrentPage(prev => prev + 1)}
-            >
-              Next
-            </Button>
+            <Button variant="ghost" size="sm" disabled={currentPage === totalPages || totalPages === 0} onClick={() => setCurrentPage(prev => prev + 1)}>Next</Button>
           </div>
         </div>
       </div>
     </DashboardShell>
+  );
+}
+
+export default function VendorsPage() {
+  return (
+    <Suspense fallback={<DashboardShell><div className="flex items-center justify-center min-h-[400px]">Loading Vendor Database...</div></DashboardShell>}>
+      <VendorsContent />
+    </Suspense>
   );
 }
