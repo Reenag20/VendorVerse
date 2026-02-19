@@ -20,7 +20,8 @@ import {
   Building,
   CheckCircle2,
   Clock,
-  AlertTriangle
+  AlertTriangle,
+  MoreHorizontal
 } from "lucide-react";
 import { 
   Sidebar, 
@@ -73,6 +74,13 @@ export default function DashboardShell({ children }: { children: React.ReactNode
     });
   };
 
+  const handleSignOut = () => {
+    toast({
+      title: "Signed Out",
+      description: "You have been logged out successfully.",
+    });
+  };
+
   return (
     <SidebarProvider>
       <div className="flex min-h-screen w-full bg-background">
@@ -105,19 +113,35 @@ export default function DashboardShell({ children }: { children: React.ReactNode
             </SidebarMenu>
           </SidebarContent>
           <SidebarFooter className="p-4 border-t border-border">
-            <div className="flex items-center gap-3 p-2 rounded-lg bg-secondary/30">
-              <Avatar className="h-9 w-9">
-                <AvatarImage src="https://picsum.photos/seed/admin/100/100" />
-                <AvatarFallback>AD</AvatarFallback>
-              </Avatar>
-              <div className="flex-1 overflow-hidden">
-                <p className="text-sm font-semibold truncate">Admin User</p>
-                <p className="text-xs text-muted-foreground truncate">procurement@vverse.com</p>
-              </div>
-              <Button variant="ghost" size="icon" className="h-8 w-8">
-                <LogOut className="h-4 w-4" />
-              </Button>
-            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="w-full h-auto p-2 justify-start gap-3 hover:bg-secondary/50 transition-colors">
+                  <Avatar className="h-9 w-9 border border-border/50">
+                    <AvatarImage src="https://picsum.photos/seed/admin/100/100" />
+                    <AvatarFallback>AD</AvatarFallback>
+                  </Avatar>
+                  <div className="flex-1 text-left overflow-hidden">
+                    <p className="text-sm font-semibold truncate leading-none mb-1">Admin User</p>
+                    <p className="text-[10px] text-muted-foreground truncate leading-none">procurement@vverse.com</p>
+                  </div>
+                  <MoreHorizontal className="h-4 w-4 text-muted-foreground shrink-0" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent side="right" align="end" className="w-56 ml-2">
+                <DropdownMenuLabel>Account</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem className="gap-2 cursor-pointer" onClick={() => toast({ title: "Profile", description: "Opening profile settings..." })}>
+                  <User className="h-4 w-4" /> Profile Details
+                </DropdownMenuItem>
+                <DropdownMenuItem className="gap-2 cursor-pointer" onClick={() => toast({ title: "Settings", description: "Opening preferences..." })}>
+                  <Settings className="h-4 w-4" /> Preferences
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem className="gap-2 text-destructive cursor-pointer" onClick={handleSignOut}>
+                  <LogOut className="h-4 w-4" /> Sign Out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </SidebarFooter>
         </Sidebar>
 
@@ -188,20 +212,20 @@ export default function DashboardShell({ children }: { children: React.ReactNode
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuLabel>Settings</DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem className="gap-2 cursor-pointer">
+                  <DropdownMenuItem className="gap-2 cursor-pointer" onClick={() => toast({ title: "Settings", description: "Opening profile settings..." })}>
                     <User className="h-4 w-4" /> Profile Settings
                   </DropdownMenuItem>
-                  <DropdownMenuItem className="gap-2 cursor-pointer">
+                  <DropdownMenuItem className="gap-2 cursor-pointer" onClick={() => toast({ title: "Settings", description: "Opening organization settings..." })}>
                     <Building className="h-4 w-4" /> Organization
                   </DropdownMenuItem>
-                  <DropdownMenuItem className="gap-2 cursor-pointer">
+                  <DropdownMenuItem className="gap-2 cursor-pointer" onClick={() => toast({ title: "Settings", description: "Opening security settings..." })}>
                     <Shield className="h-4 w-4" /> Security & Privacy
                   </DropdownMenuItem>
-                  <DropdownMenuItem className="gap-2 cursor-pointer">
+                  <DropdownMenuItem className="gap-2 cursor-pointer" onClick={() => toast({ title: "Settings", description: "Opening appearance settings..." })}>
                     <Palette className="h-4 w-4" /> Appearance
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem className="text-destructive gap-2 cursor-pointer">
+                  <DropdownMenuItem className="text-destructive gap-2 cursor-pointer" onClick={handleSignOut}>
                     <LogOut className="h-4 w-4" /> Sign Out
                   </DropdownMenuItem>
                 </DropdownMenuContent>
