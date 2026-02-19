@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import DashboardShell from "@/components/layout/DashboardShell";
 import { 
@@ -17,7 +17,10 @@ import {
   DropdownMenuItem, 
   DropdownMenuLabel, 
   DropdownMenuSeparator, 
-  DropdownMenuTrigger 
+  DropdownMenuTrigger,
+  DropdownMenuCheckboxItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -32,7 +35,8 @@ import {
   Trash2, 
   ShieldCheck,
   MapPin,
-  Plus
+  Plus,
+  X
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -73,18 +77,32 @@ const INITIAL_VENDORS = [
 
 const ITEMS_PER_PAGE = 5;
 
+const CATEGORIES = ["Technology", "Transportation", "Office Supplies", "Security", "Construction", "Software", "Utilities", "Logistics", "Catering"];
+const COMPLIANCE_STATUSES = ["Active", "Pending", "Expired", "Blacklisted"];
+
 export default function VendorsPage() {
   const [vendors, setVendors] = useState(INITIAL_VENDORS);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
+  
+  // Filters
+  const [categoryFilter, setCategoryFilter] = useState<string>("All");
+  const [complianceFilter, setComplianceFilter] = useState<string>("All");
 
-  // Filter vendors based on search
-  const filteredVendors = vendors.filter(v => 
-    v.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    v.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    v.contact.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Filter vendors based on search and selected filters
+  const filteredVendors = useMemo(() => {
+    return vendors.filter(v => {
+      const matchesSearch = v.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            v.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            v.contact.toLowerCase().includes(searchQuery.toLowerCase());
+      
+      const matchesCategory = categoryFilter === "All" || v.category === categoryFilter;
+      const matchesCompliance = complianceFilter === "All" || v.compliance === complianceFilter;
+      
+      return matchesSearch && matchesCategory && matchesCompliance;
+    });
+  }, [vendors, searchQuery, categoryFilter, complianceFilter]);
 
   // Pagination logic
   const totalPages = Math.ceil(filteredVendors.length / ITEMS_PER_PAGE);
@@ -106,12 +124,53 @@ export default function VendorsPage() {
 
     setVendors([newVendor, ...vendors]);
     setIsRegisterOpen(false);
-    setCurrentPage(1); // Reset to first page to see the new vendor
+    setCurrentPage(1);
     toast({
       title: "Vendor Registered",
       description: `${newVendor.name} has been added to the database.`,
     });
   };
+
+  const handleExportCSV = () => {
+    const headers = ["ID", "Name", "Category", "Location", "Compliance", "Contact"];
+    const rows = filteredVendors.map(v => [
+      v.id,
+      v.name,
+      v.category,
+      v.location,
+      v.compliance,
+      v.contact
+    ]);
+    
+    const csvContent = [
+      headers.join(","),
+      ...rows.map(row => row.join(","))
+    ].join("\n");
+    
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `vendor_export_${new Date().toISOString().split('T')[0]}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    
+    toast({
+      title: "Export Successful",
+      description: `CSV file with ${filteredVendors.length} records has been generated.`,
+    });
+  };
+
+  const clearFilters = () => {
+    setCategoryFilter("All");
+    setComplianceFilter("All");
+    setSearchQuery("");
+    setCurrentPage(1);
+  };
+
+  const hasActiveFilters = categoryFilter !== "All" || complianceFilter !== "All" || searchQuery !== "";
 
   return (
     <DashboardShell>
@@ -122,7 +181,11 @@ export default function VendorsPage() {
             <p className="text-muted-foreground mt-1">Manage and track your global vendor network.</p>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" className="gap-2 border-border/50">
+            <Button 
+              variant="outline" 
+              className="gap-2 border-border/50"
+              onClick={handleExportCSV}
+            >
               <Download className="h-4 w-4" />
               <span>Export CSV</span>
             </Button>
@@ -154,15 +217,9 @@ export default function VendorsPage() {
                           <SelectValue placeholder="Select category" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="Technology">Technology</SelectItem>
-                          <SelectItem value="Transportation">Transportation</SelectItem>
-                          <SelectItem value="Office Supplies">Office Supplies</SelectItem>
-                          <SelectItem value="Security">Security</SelectItem>
-                          <SelectItem value="Construction">Construction</SelectItem>
-                          <SelectItem value="Software">Software</SelectItem>
-                          <SelectItem value="Utilities">Utilities</SelectItem>
-                          <SelectItem value="Logistics">Logistics</SelectItem>
-                          <SelectItem value="Catering">Catering</SelectItem>
+                          {CATEGORIES.map(cat => (
+                            <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                     </div>
@@ -199,13 +256,44 @@ export default function VendorsPage() {
               />
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <Button variant="outline" size="sm" className="h-10 gap-2 border-border/50">
-                <Filter className="h-4 w-4" />
-                <span>Filters</span>
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className={cn("h-10 gap-2 border-border/50", (categoryFilter !== "All" || complianceFilter !== "All") && "bg-primary/10 border-primary/50 text-primary")}>
+                    <Filter className="h-4 w-4" />
+                    <span>Filters</span>
+                    {(categoryFilter !== "All" || complianceFilter !== "All") && <Badge variant="secondary" className="ml-1 h-5 px-1.5 bg-primary/20 text-primary border-none">Active</Badge>}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel>Filter by Category</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup value={categoryFilter} onValueChange={(val) => { setCategoryFilter(val); setCurrentPage(1); }}>
+                    <DropdownMenuRadioItem value="All">All Categories</DropdownMenuRadioItem>
+                    {CATEGORIES.map(cat => (
+                      <DropdownMenuRadioItem key={cat} value={cat}>{cat}</DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel>Filter by Compliance</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup value={complianceFilter} onValueChange={(val) => { setComplianceFilter(val); setCurrentPage(1); }}>
+                    <DropdownMenuRadioItem value="All">All Statuses</DropdownMenuRadioItem>
+                    {COMPLIANCE_STATUSES.map(status => (
+                      <DropdownMenuRadioItem key={status} value={status}>{status}</DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                  {hasActiveFilters && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem onClick={clearFilters} className="text-destructive gap-2">
+                        <X className="h-4 w-4" /> Clear All Filters
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              
               <div className="h-8 w-px bg-border/50 mx-1 hidden sm:block"></div>
               <p className="text-xs text-muted-foreground whitespace-nowrap">
-                Showing {startIndex + 1} to {Math.min(startIndex + ITEMS_PER_PAGE, filteredVendors.length)} of {filteredVendors.length} vendors
+                Showing {filteredVendors.length > 0 ? startIndex + 1 : 0} to {Math.min(startIndex + ITEMS_PER_PAGE, filteredVendors.length)} of {filteredVendors.length} vendors
               </p>
             </div>
           </div>
@@ -293,7 +381,7 @@ export default function VendorsPage() {
               ) : (
                 <TableRow>
                   <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                    No vendors found matching your search.
+                    No vendors found matching your criteria.
                   </TableCell>
                 </TableRow>
               )}
