@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { cn } from "@/lib/utils";
 import DashboardShell from "@/components/layout/DashboardShell";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -19,8 +19,21 @@ import {
   ArrowUpRight,
   MoreHorizontal
 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/hooks/use-toast";
 
-const interactions = [
+const INITIAL_INTERACTIONS = [
   {
     id: "T-8821",
     subject: "RFQ Submission for IT Infrastructure Upgrade",
@@ -51,6 +64,37 @@ const interactions = [
 ];
 
 export default function EngagementPage() {
+  const [interactions, setInteractions] = useState(INITIAL_INTERACTIONS);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const filteredInteractions = interactions.filter(item => 
+    item.subject.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    item.vendor.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const handleCreateInteraction = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    
+    const newInteraction = {
+      id: `T-${8821 + interactions.length + 1}`,
+      subject: formData.get("subject") as string,
+      vendor: formData.get("vendor") as string,
+      status: "Open",
+      priority: formData.get("priority") as string,
+      lastMessage: formData.get("message") as string,
+      timestamp: "Just now"
+    };
+
+    setInteractions([newInteraction, ...interactions]);
+    setIsCreateOpen(false);
+    toast({
+      title: "Thread Created",
+      description: `New interaction with ${newInteraction.vendor} has been initialized.`,
+    });
+  };
+
   return (
     <DashboardShell>
       <div className="space-y-6">
@@ -59,10 +103,54 @@ export default function EngagementPage() {
             <h1 className="text-3xl font-bold tracking-tight">Engagement & Comms</h1>
             <p className="text-muted-foreground mt-1">Structured interaction tracking and RFQ management.</p>
           </div>
-          <Button className="gap-2 bg-primary">
-            <Plus className="h-4 w-4" />
-            <span>Create New Interaction</span>
-          </Button>
+          
+          <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+            <DialogTrigger asChild>
+              <Button className="gap-2 bg-primary">
+                <Plus className="h-4 w-4" />
+                <span>Create New Interaction</span>
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px]">
+              <form onSubmit={handleCreateInteraction}>
+                <DialogHeader>
+                  <DialogTitle>New Interaction Thread</DialogTitle>
+                  <DialogDescription>Start a new communication thread with a vendor.</DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="vendor">Vendor Name</Label>
+                    <Input id="vendor" name="vendor" placeholder="e.g. TechNova Solutions" required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="subject">Subject</Label>
+                    <Input id="subject" name="subject" placeholder="e.g. Quality Issue Report" required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="priority">Priority Level</Label>
+                    <Select name="priority" defaultValue="Medium">
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select priority" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Low">Low</SelectItem>
+                        <SelectItem value="Medium">Medium</SelectItem>
+                        <SelectItem value="High">High</SelectItem>
+                        <SelectItem value="Urgent">Urgent</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="message">Initial Message</Label>
+                    <Textarea id="message" name="message" placeholder="Describe the reason for this interaction..." required className="min-h-[100px]" />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button type="submit" className="w-full">Create Thread</Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
         </div>
 
         <Tabs defaultValue="tickets" className="w-full">
@@ -77,12 +165,17 @@ export default function EngagementPage() {
                 <CardHeader className="p-4 border-b">
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input placeholder="Search threads..." className="pl-9 h-9 border-border/50" />
+                    <Input 
+                      placeholder="Search threads..." 
+                      className="pl-9 h-9 border-border/50" 
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                    />
                   </div>
                 </CardHeader>
                 <CardContent className="p-0 flex-1 overflow-y-auto">
                   <div className="divide-y divide-border/30">
-                    {interactions.map((item) => (
+                    {filteredInteractions.map((item) => (
                       <div key={item.id} className="p-4 hover:bg-secondary/10 cursor-pointer transition-colors group">
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-[10px] font-bold text-primary font-mono">{item.id}</span>
@@ -107,6 +200,11 @@ export default function EngagementPage() {
                         </div>
                       </div>
                     ))}
+                    {filteredInteractions.length === 0 && (
+                      <div className="p-8 text-center text-muted-foreground text-sm">
+                        No threads found.
+                      </div>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -195,7 +293,9 @@ export default function EngagementPage() {
               <p className="text-muted-foreground max-w-sm mt-2">
                 Create Requests for Quotation and track vendor responses in real-time.
               </p>
-              <Button className="mt-6">Create New RFQ</Button>
+              <Button className="mt-6" onClick={() => toast({ title: "Coming Soon", description: "RFQ creation module is currently being finalized." })}>
+                Create New RFQ
+              </Button>
             </div>
           </TabsContent>
         </Tabs>
